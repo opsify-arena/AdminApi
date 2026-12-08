@@ -19,7 +19,7 @@ public class RolesController(DbService db) : ControllerBase
 
         var result = c.Query("""
             SELECT
-                "roleId" AS "roleId",
+                "roleid" AS "roleId",
                 "role" AS "role",
                 description,
                 "is_Active" AS "isActive",
@@ -28,7 +28,7 @@ public class RolesController(DbService db) : ControllerBase
                 "updatedBy" AS "updatedBy",
                 "updatedOn" AS "updatedOn"
             FROM roles
-            ORDER BY "roleId"
+            ORDER BY "roleid"
             """);
 
         return Ok(result);
@@ -41,12 +41,12 @@ public class RolesController(DbService db) : ControllerBase
 
         var result = c.QueryFirstOrDefault("""
             SELECT
-                "roleId" AS "roleId",
+                "roleid" AS "roleId",
                 "role" AS "role",
                 description,
                 "is_Active" AS "isActive"
             FROM roles
-            WHERE "roleId" = @id
+            WHERE "roleid" = @id
             """, new { id });
 
         return result == null ? NotFound() : Ok(result);
@@ -104,7 +104,7 @@ public class RolesController(DbService db) : ControllerBase
         var exists = c.ExecuteScalar<bool>("""
             SELECT EXISTS(
                 SELECT 1 FROM roles
-                WHERE "roleId" = @id
+                WHERE "roleid" = @id
             )
             """, new { id });
 
@@ -115,7 +115,7 @@ public class RolesController(DbService db) : ControllerBase
             SELECT EXISTS(
                 SELECT 1 FROM roles
                 WHERE LOWER(TRIM("role")) = LOWER(TRIM(@Name))
-                  AND "roleId" <> @id
+                  AND "roleid" <> @id
             )
             """, new { x.Name, id });
 
@@ -130,7 +130,7 @@ public class RolesController(DbService db) : ControllerBase
                 "is_Active" = @IsActive,
                 "updatedBy" = @UpdatedBy,
                 "updatedOn" = NOW()
-            WHERE "roleId" = @id
+            WHERE "roleid" = @id
             """, new
         {
             x.Name,
