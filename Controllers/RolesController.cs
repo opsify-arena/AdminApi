@@ -1,8 +1,145 @@
-using Dapper;using Microsoft.AspNetCore.Authorization;using Microsoft.AspNetCore.Mvc;using AdminApi.Services;using AdminApi.Models;
+
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using AdminApi.Services;
+using AdminApi.Models;
+
 namespace AdminApi.Controllers;
-[Authorize][ApiController][Route("api/roles")] public class RolesController(DbService db):ControllerBase{
- [HttpGet] public IActionResult All(){using var c=db.Open();return Ok(c.Query("select id,name,description,is_active as \"isActive\",created_at as \"createdAt\" from roles order by name"));}
- [HttpGet("{id:guid}")] public IActionResult One(Guid id){using var c=db.Open();var x=c.QueryFirstOrDefault("select id,name,description,is_active as \"isActive\" from roles where id=@id",new{id});return x is null?NotFound():Ok(x);}
- [HttpPost] public IActionResult Create(CreateRoleRequest x){using var c=db.Open();var id=c.ExecuteScalar<Guid>("insert into roles(name,description,is_active) values(@Name,@Description,@IsActive) returning id",x);return Ok(new{id});}
- [HttpPut("{id:guid}")] public IActionResult Update(Guid id,UpdateRoleRequest x){using var c=db.Open();c.Execute("update roles set name=@Name,description=@Description,is_active=@IsActive,updated_at=now() where id=@id",new{x.Name,x.Description,x.IsActive,id});return NoContent();}
+
+[Authorize]
+[ApiController]
+[Route("api/roles")]
+public class RolesController(DbService db) : ControllerBase
+{
+    [HttpGet]
+    public IActionResult All()
+    {
+        using var c = db.Open();
+
+        var result = c.Query("""
+            SELECT
+                "roleId" AS "roleId",
+                "role" AS "role",
+                description,
+                "is_Active" AS "isActive",
+                "createdBy" AS "createdBy",
+                "createdOn" AS "createdOn",
+                "updatedBy" AS "updatedBy",
+                "updatedOn" AS "updatedOn"
+            FROM roles
+            ORDER BY "roleId"
+            """);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{id:long}")]
+    public IActionResult One(long id)
+    {
+        using var c = db.Open();
+
+        var result = c.QueryFirstOrDefault("""
+            SELECT
+                "roleId" AS "roleId",
+                "role" AS "role",
+                description,
+                "is_Active" AS "isActive"
+            FROM roles
+            WHERE "roleId" = @id
+            """, new { id });
+
+        return result == null ? NotFound() : Ok(result);
+    }
+
+    [HttpPost]
+    public IActionResult Create(CreateRoleRequest x)
+    {
+        if (string.IsNullOrWhiteSpace(x.Name))
+            return BadRequest(new { message = "Role name is required" });
+
+        using var c = db.Open();
+
+        var exists = c.ExecuteScalar<bool>("""
+            SELECT EXISTS(
+                SELECT 1 FROM roles
+                WHERE LOWER(TRIM("role")) = LOWER(TRIM(@Name))
+            )
+            """, x);
+
+        if (exists)
+            return Conflict(new { message = "Role already exists" });
+
+        var roleId = c.ExecuteScalar<long>("""
+            INSERT INTO roles
+                ("role", description, "is_Active",
+                 "createdBy", "createdOn")
+            VALUES
+                (@Name, @Description, @IsActive,
+                 @CreatedBy, NOW())
+            RETURNING "roleId"
+            """, new
+        {
+            x.Name,
+            x.Description,
+            x.IsActive,
+            CreatedBy = User.Identity?.Name ?? "system"
+        });
+
+        return Ok(new
+        {
+            message = "Role created successfully",
+            roleId
+        });
+    }
+
+    [HttpPut("{id:long}")]
+    public IActionResult Update(long id, UpdateRoleRequest x)
+    {
+        if (string.IsNullOrWhiteSpace(x.Name))
+            return BadRequest(new { message = "Role name is required" });
+
+        using var c = db.Open();
+
+        var exists = c.ExecuteScalar<bool>("""
+            SELECT EXISTS(
+                SELECT 1 FROM roles
+                WHERE "roleId" = @id
+            )
+            """, new { id });
+
+        if (!exists)
+            return NotFound(new { message = "Role not found" });
+
+        var duplicate = c.ExecuteScalar<bool>("""
+            SELECT EXISTS(
+                SELECT 1 FROM roles
+                WHERE LOWER(TRIM("role")) = LOWER(TRIM(@Name))
+                  AND "roleId" <> @id
+            )
+            """, new { x.Name, id });
+
+        if (duplicate)
+            return Conflict(new { message = "Role name already exists" });
+
+        c.Execute("""
+            UPDATE roles
+            SET
+                "role" = @Name,
+                description = @Description,
+                "is_Active" = @IsActive,
+                "updatedBy" = @UpdatedBy,
+                "updatedOn" = NOW()
+            WHERE "roleId" = @id
+            """, new
+        {
+            x.Name,
+            x.Description,
+            x.IsActive,
+            id,
+            UpdatedBy = User.Identity?.Name ?? "system"
+        });
+
+        return NoContent();
+    }
 }

@@ -48,18 +48,20 @@ public class AuthController(DbService db, IConfiguration cfg) : ControllerBase
             var user = c.QueryFirstOrDefault<LoginUser>(
                 """
                 SELECT
-                    u.id AS Id,
-                    u.full_name AS FullName,
-                    u.email AS Email,
-                    u.mobile AS Mobile,
-                    u.password_hash AS PasswordHash,
-                    u.is_active AS IsActive,
-                    r.name AS RoleName
+                    u.userid AS "Id",
+                    u.name AS "FullName",
+                    u.email AS "Email",
+                    u.mobile AS "Mobile",
+                    u.password AS "PasswordHash",
+                    u."is_Active" AS "IsActive",
+                    u.roleid AS "RoleId",
+                    r."role" AS "RoleName"
                 FROM users u
                 LEFT JOIN roles r
-                    ON r.id = u.role_id
+                    ON r.roleid = u.roleid
                 WHERE u.email = @Login
                    OR u.mobile = @Login
+                   OR u.userid::text = @Login
                 LIMIT 1
                 """,
                 new
@@ -173,33 +175,28 @@ public class AuthController(DbService db, IConfiguration cfg) : ControllerBase
             // JWT CLAIMS
             // ---------------------------------------------------------
             var claims = new[]
-            {
-                new Claim(
-                    JwtRegisteredClaimNames.Sub,
-                    user.Id.ToString()
-                ),
+                     {
+                        new Claim(JwtRegisteredClaimNames.Sub,
+                            user.Id.ToString()),
 
-                new Claim(
-                    ClaimTypes.Name,
-                    user.FullName ?? ""
-                ),
+                        new Claim("userid",
+                            user.Id.ToString()),
 
-                new Claim(
-                    ClaimTypes.Email,
-                    user.Email ?? ""
-                ),
+                        new Claim("roleId",
+                            user.RoleId.ToString()),
 
-                new Claim(
-                    ClaimTypes.MobilePhone,
-                    user.Mobile ?? ""
-                ),
+                        new Claim(ClaimTypes.Name,
+                            user.FullName ?? ""),
 
-                new Claim(
-                    ClaimTypes.Role,
-                    roleName
-                )
-            };
+                        new Claim(ClaimTypes.Email,
+                            user.Email ?? ""),
 
+                        new Claim(ClaimTypes.MobilePhone,
+                            user.Mobile ?? ""),
+
+                        new Claim(ClaimTypes.Role,
+                            user.RoleName ?? "User")
+                    };
             // ---------------------------------------------------------
             // CREATE JWT
             // ---------------------------------------------------------
@@ -257,9 +254,10 @@ public class AuthController(DbService db, IConfiguration cfg) : ControllerBase
 // ================================================================
 // DATABASE USER MODEL
 // ================================================================
+
 public class LoginUser
 {
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     public string? FullName { get; set; }
 
@@ -270,6 +268,8 @@ public class LoginUser
     public string? PasswordHash { get; set; }
 
     public bool IsActive { get; set; }
+
+    public long RoleId { get; set; }
 
     public string? RoleName { get; set; }
 }
