@@ -44,7 +44,11 @@ public class RolesController(DbService db) : ControllerBase
                 "roleid" AS "roleId",
                 "role" AS "role",
                 description,
-                "is_Active" AS "isActive"
+                "is_Active" AS "isActive",
+                "createdBy" AS "createdBy",
+                "createdOn" AS "createdOn",
+                "updatedBy" AS "updatedBy",
+                "updatedOn" AS "updatedOn"
             FROM roles
             WHERE "roleid" = @id
             """, new { id });
@@ -77,7 +81,7 @@ public class RolesController(DbService db) : ControllerBase
             VALUES
                 (@Name, @Description, @IsActive,
                  @CreatedBy, NOW())
-            RETURNING "roleId"
+            RETURNING "roleid"
             """, new
         {
             x.Name,
@@ -140,6 +144,12 @@ public class RolesController(DbService db) : ControllerBase
             UpdatedBy = User.Identity?.Name ?? "system"
         });
 
-        return NoContent();
+        //return NoContent();
+
+        return Ok(new
+        {
+            message = "Role updated successfully"
+            
+        });
     }
 }
