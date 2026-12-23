@@ -22,6 +22,10 @@ builder.Services.AddSingleton(
 
 builder.Services.AddScoped<DbService>();
 
+builder.Services.AddHttpClient<SupabaseStorageService>();
+
+builder.Services.AddScoped<MediaCompressionService>();
+
 var jwt = builder.Configuration.GetSection("Jwt");
 
 var jwtKey = jwt["Key"];
@@ -71,11 +75,11 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
+//if (app.Environment.IsDevelopment())
+//{
     app.UseSwagger();
     app.UseSwaggerUI();
-}
+//}
 
 app.UseHttpsRedirection();
 

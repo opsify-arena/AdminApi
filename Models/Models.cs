@@ -27,11 +27,20 @@ public record CreateUserRequest(
     bool IsActive = true
 );
 
-public record UpdateUserRequest(
-    string FullName,
-    string? Mobile,
-    string? Email,
-    string? Password,
-    long RoleId,
-    bool IsActive = true
-);
+
+
+public class UpdateUserRequest
+{
+    public string FullName { get; set; } = string.Empty;
+
+    public string Mobile { get; set; } = string.Empty;
+
+    public string? Email { get; set; }
+
+    public int RoleId { get; set; }
+
+    public bool IsActive { get; set; }
+
+    // Optional: Password remains unchanged if not provided
+    public string? Password { get; set; }
+}
